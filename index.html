@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="MY NOTE Ledger">
+<link rel="manifest" href="manifest.json">
+<title>MY NOTE</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#1b2940;--line:#293951;--txt:#edf3ff;--muted:#9fb0c8;--green:#32c48d;--red:#ff6b75;--blue:#78aaff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Noto Sans Myanmar",sans-serif;padding-bottom:84px}
+header{padding:22px 18px 16px;background:#101827;position:sticky;top:0;z-index:2;border-bottom:1px solid var(--line)}
+h1{font-size:23px;margin:0}header small{color:var(--muted)}
+main{max-width:760px;margin:auto;padding:14px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#101827;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:9px 3px calc(9px + env(safe-area-inset-bottom));z-index:3}
+nav button{background:none;border:0;color:var(--muted);font-size:12px;padding:5px}nav button.active{color:var(--blue)}
+button,.btn{background:var(--blue);color:#07111f;border:0;border-radius:10px;padding:11px 14px;font-weight:700;font-size:14px}
+button.secondary{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+button.danger{background:#542832;color:#ffdce0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px;margin:10px 0}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--panel2);border-radius:12px;padding:12px}.stat b{display:block;font-size:19px;margin-top:4px}.muted{color:var(--muted);font-size:13px}
+input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;background:#0d1727;color:var(--txt);font:inherit;margin:5px 0 12px}
+label{font-size:13px;color:var(--muted)}h2{font-size:18px;margin:8px 0 12px}
+.entry{border-bottom:1px solid var(--line);padding:11px 0}.entry:last-child{border:0}
+.pos{color:var(--green)}.neg{color:var(--red)}.pill{background:var(--panel2);border-radius:20px;padding:4px 9px;font-size:12px;color:var(--muted)}
+.hidden{display:none!important}.full{width:100%}.small{font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line)}th{color:var(--muted)}
+</style>
+</head>
+<body>
+<header><div class="row between"><div><h1>📒 MY NOTE</h1><small>Ledger • Offline</small></div><span class="pill" id="today"></span></div></header>
+<main>
+<section id="home">
+<h2>Dashboard</h2><div class="grid">
+<div class="stat"><span class="muted">စုစုပေါင်း T</span><b id="sumT">0</b></div>
+<div class="stat"><span class="muted">Final စုစုပေါင်း</span><b id="sumFinal">0</b></div>
+</div>
+<div class="card"><div class="row between"><h2>စာရင်းထည့်ရန်</h2><span class="pill">AM / PM • No.1–8</span></div>
+<button class="full" onclick="show('add')">＋ စာရင်းအသစ်ထည့်မယ်</button></div>
+<div class="card"><h2>နောက်ဆုံးစာရင်းများ</h2><div id="recent"></div></div>
+</section>
+<section id="add" class="hidden">
+<h2>စာရင်းအသစ်</h2><div class="card">
+<label>ရက်စွဲ</label><input type="date" id="date">
+<label>Account</label><select id="account"></select>
+<label>အချိန်</label><select id="session"><option>AM</option><option>PM</option></select>
+<label>နံပါတ် (No.1–8)</label><select id="num"></select>
+<label>T ပမာဏ</label><input id="t" type="number" min="0" inputmode="decimal" placeholder="ဥပမာ 30000">
+<label>P ပမာဏ</label><input id="p" type="number" min="0" inputmode="decimal" placeholder="မရှိလျှင် 0">
+<div class="row"><button onclick="saveEntry()">သိမ်းမယ်</button><button class="secondary" onclick="show('home')">မလုပ်တော့</button></div>
+</div></section>
+<section id="history" class="hidden">
+<h2>စာရင်းမှတ်တမ်း</h2><div class="card"><label>ရက်စွဲရွေးပါ</label><input type="date" id="filterDate" onchange="renderHistory()"><div id="historyList"></div></div>
+</section>
+<section id="summary" class="hidden">
+<h2>ရက်အလိုက် အချုပ်</h2><div class="card">
+<label>စတင်ရက်</label><input type="date" id="fromDate">
+<label>ပြီးဆုံးရက်</label><input type="date" id="toDate">
+<button onclick="renderSummary()">တွက်မယ်</button><div id="summaryResult"></div>
+</div></section>
+<section id="settings" class="hidden">
+<h2>Account နှင့် စည်းမျဉ်း</h2><div class="card"><p class="muted">Commission ကို T ပမာဏအပေါ်တွက်သည်။ P Bonus = P × 80။ Account တစ်ခုချင်းစီနှုန်းကို ပြင်နိုင်သည်။</p><div id="accountSettings"></div></div>
+<div class="card"><h2>Backup</h2><div class="row"><button onclick="exportData()">Backup ထုတ်မယ်</button><label class="btn secondary">Restore <input type="file" accept="application/json" onchange="importData(event)" hidden></label></div><p class="muted">Backup ဖိုင်ကို လုံခြုံတဲ့နေရာမှာ သိမ်းထားပါ။</p></div>
+</section>
+</main>
+<nav>
+<button class="active" data-page="home" onclick="show('home')">🏠<br>Home</button>
+<button data-page="add" onclick="show('add')">＋<br>Entry</button>
+<button data-page="history" onclick="show('history')">📒<br>History</button>
+<button data-page="summary" onclick="show('summary')">📊<br>Summary</button>
+<button data-page="settings" onclick="show('settings')">⚙️<br>Settings</button>
+</nav>
+<script>
+const defaults=[
+['#KT',13,true],['#WW',0,false],['#PH',0,false],['#SM',12,false],['#SM1',0,false],['#MN',15,false],['#FA',0,false],['#KH',15,false],['#FAKT',11,true],['#PHW',0,false],['#KN',0,false],['#TZA',0,false],['#MW',13,false],['#DAY',0,false]
+];
+let data=JSON.parse(localStorage.getItem('mynote_data')||'null');
+if(!data)data={accounts:defaults.map(([name,rate,reverse])=>({name,rate,reverse})),entries:[]};
+function persist(){localStorage.setItem('mynote_data',JSON.stringify(data));renderAll()}
+const fmt=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
+const today=()=>new Date().toISOString().slice(0,10);
+document.getElementById('today').textContent=today();document.getElementById('date').value=today();document.getElementById('filterDate').value=today();
+for(let i=1;i<=8;i++)document.getElementById('num').add(new Option('No.'+i,i));
+function show(id){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));if(id==='settings')renderSettings();if(id==='history')renderHistory();if(id==='summary')renderSummary()}
+function calc(e){let a=data.accounts.find(x=>x.name===e.account)||{rate:0,reverse:false};let v=Number(e.t||0)*(1-Number(a.rate||0)/100)-Number(e.p||0)*80;return a.reverse?-v:v}
+function saveEntry(){let e={id:Date.now(),date:date.value,account:account.value,session:session.value,num:Number(num.value),t:Number(t.value||0),p:Number(p.value||0)};if(!e.date||(!e.t&&!e.p)){alert('ရက်စွဲနှင့် T သို့မဟုတ် P ပမာဏ ထည့်ပါ။');return}data.entries.push(e);persist();t.value='';p.value='';show('home');}
+function del(id){if(confirm('ဒီစာရင်းကို ဖျက်မှာ သေချာပါသလား။')){data.entries=data.entries.filter(e=>e.id!==id);persist()}}
+function edit(id){let e=data.entries.find(x=>x.id===id);if(!e)return;let nt=prompt('T ပမာဏ',e.t);if(nt===null)return;let np=prompt('P ပမာဏ',e.p);if(np===null)return;e.t=Number(nt||0);e.p=Number(np||0);persist()}
+function entryHtml(e){let f=calc(e);return `<div class="entry"><div class="row between"><b>${e.account} • No.${e.num} • ${e.session}</b><span class="pill">${e.date}</span></div><div class="row between"><span class="muted">T-${fmt(e.t)} / P-${fmt(e.p)}</span><b class="${f>=0?'pos':'neg'}">${f>=0?'+':''}${fmt(f)}</b></div><div class="row"><button class="secondary small" onclick="edit(${e.id})">ပြင်</button><button class="danger small" onclick="del(${e.id})">ဖျက်</button></div></div>`}
+function renderAll(){let t=data.entries.reduce((s,e)=>s+Number(e.t||0),0),f=data.entries.reduce((s,e)=>s+calc(e),0);sumT.textContent=fmt(t);sumFinal.textContent=(f>=0?'+':'')+fmt(f);recent.innerHTML=data.entries.slice().sort((a,b)=>b.id-a.id).slice(0,6).map(entryHtml).join('')||'<p class="muted">စာရင်းမရှိသေးပါ။</p>';account.innerHTML=data.accounts.map(a=>`<option>${a.name}</option>`).join('');}
+function renderHistory(){let d=filterDate.value||today();historyList.innerHTML=data.entries.filter(e=>e.date===d).sort((a,b)=>a.num-b.num).map(entryHtml).join('')||'<p class="muted">ဒီရက်မှာ စာရင်းမရှိပါ။</p>'}
+function renderSummary(){let from=fromDate.value||today(),to=toDate.value||from;let es=data.entries.filter(e=>e.date>=from&&e.date<=to);let groups={};es.forEach(e=>{groups[e.account]??={t:0,p:0,final:0,count:0};let g=groups[e.account];g.t+=Number(e.t||0);g.p+=Number(e.p||0);g.final+=calc(e);g.count++});let html=`<p class="muted">${from} မှ ${to} အထိ • ${es.length} entries</p><table><tr><th>Account</th><th>T</th><th>P</th><th>Final</th></tr>`;Object.entries(groups).forEach(([n,g])=>html+=`<tr><td>${n}</td><td>${fmt(g.t)}</td><td>${fmt(g.p)}</td><td class="${g.final>=0?'pos':'neg'}">${g.final>=0?'+':''}${fmt(g.final)}</td></tr>`);let total=es.reduce((s,e)=>s+calc(e),0);summaryResult.innerHTML=html+`</table><h2 class="${total>=0?'pos':'neg'}">Final: ${total>=0?'+':''}${fmt(total)}</h2>`}
+function renderSettings(){accountSettings.innerHTML=data.accounts.map((a,i)=>`<div class="entry"><div class="row between"><b>${a.name}</b><label><input style="width:auto" type="checkbox" ${a.reverse?'checked':''} onchange="data.accounts[${i}].reverse=this.checked;persist()"> Final Sign ပြောင်း</label></div><label>Commission %</label><input type="number" min="0" max="100" value="${a.rate}" onchange="data.accounts[${i}].rate=Number(this.value);persist()"></div>`).join('')}
+function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-note-backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(ev){let file=ev.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.accounts||!x.entries)throw Error();data=x;persist();alert('Backup Restore အောင်မြင်ပါပြီ။')}catch(e){alert('Backup ဖိုင် မမှန်ပါ။')}};r.readAsText(file)}
+renderAll();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
