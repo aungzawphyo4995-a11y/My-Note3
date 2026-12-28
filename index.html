@@ -47,19 +47,19 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;p
 <label>ရက်စွဲ</label><input type="date" id="date">
 <label>Account</label><select id="account"></select>
 <label>အချိန်</label><select id="session"><option>AM</option><option>PM</option></select>
-<label>နံပါတ် (No.1–8)</label><select id="num"></select>
+<label>နံပါတ် (No.1–10)</label><select id="num"></select>
 <label>T ပမာဏ</label><input id="t" type="number" min="0" inputmode="decimal" placeholder="ဥပမာ 30000">
 <label>P ပမာဏ</label><input id="p" type="number" min="0" inputmode="decimal" placeholder="မရှိလျှင် 0">
 <div class="row"><button onclick="saveEntry()">သိမ်းမယ်</button><button class="secondary" onclick="show('home')">မလုပ်တော့</button></div>
 </div></section>
 <section id="history" class="hidden">
-<h2>စာရင်းမှတ်တမ်း</h2><div class="card"><label>ရက်စွဲရွေးပါ</label><input type="date" id="filterDate" onchange="renderHistory()"><div id="historyList"></div></div>
+<h2>စာရင်းမှတ်တမ်း</h2><div class="card"><label>ရက်စွဲရွေးပါ</label><input type="date" id="filterDate" onchange="renderHistory()"><div class="row" style="margin:10px 0"><button class="secondary" onclick="copyHistory()">စာရင်း Copy ကူးမယ်</button><button onclick="saveHistoryImage()">ပုံထုတ်မယ်</button></div><div id="historyList"></div></div>
 </section>
 <section id="summary" class="hidden">
 <h2>ရက်အလိုက် အချုပ်</h2><div class="card">
 <label>စတင်ရက်</label><input type="date" id="fromDate">
 <label>ပြီးဆုံးရက်</label><input type="date" id="toDate">
-<button onclick="renderSummary()">တွက်မယ်</button><div id="summaryResult"></div>
+<button onclick="renderSummary()">တွက်မယ်</button><div class="row" style="margin:10px 0"><button class="secondary" onclick="copySummary()">အချုပ် Copy ကူးမယ်</button><button onclick="saveSummaryImage()">အချုပ်ပုံထုတ်မယ်</button></div><div id="summaryResult"></div>
 </div></section>
 <section id="settings" class="hidden">
 <h2>Account နှင့် စည်းမျဉ်း</h2><div class="card"><p class="muted">Commission ကို T ပမာဏအပေါ်တွက်သည်။ P Bonus = P × 80။ Account တစ်ခုချင်းစီနှုန်းကို ပြင်နိုင်သည်။</p><div id="accountSettings"></div></div>
@@ -83,7 +83,7 @@ function persist(){localStorage.setItem('mynote_data',JSON.stringify(data));rend
 const fmt=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
 const today=()=>new Date().toISOString().slice(0,10);
 document.getElementById('today').textContent=today();document.getElementById('date').value=today();document.getElementById('filterDate').value=today();
-for(let i=1;i<=8;i++)document.getElementById('num').add(new Option('No.'+i,i));
+for(let i=1;i<=10;i++)document.getElementById('num').add(new Option('No.'+i,i));
 function show(id){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));if(id==='settings')renderSettings();if(id==='history')renderHistory();if(id==='summary')renderSummary()}
 function calc(e){let a=data.accounts.find(x=>x.name===e.account)||{rate:0,reverse:false};let v=Number(e.t||0)*(1-Number(a.rate||0)/100)-Number(e.p||0)*80;return a.reverse?-v:v}
 function saveEntry(){let e={id:Date.now(),date:date.value,account:account.value,session:session.value,num:Number(num.value),t:Number(t.value||0),p:Number(p.value||0)};if(!e.date||(!e.t&&!e.p)){alert('ရက်စွဲနှင့် T သို့မဟုတ် P ပမာဏ ထည့်ပါ။');return}data.entries.push(e);persist();t.value='';p.value='';show('home');}
@@ -96,6 +96,16 @@ function renderSummary(){let from=fromDate.value||today(),to=toDate.value||from;
 function renderSettings(){accountSettings.innerHTML=data.accounts.map((a,i)=>`<div class="entry"><div class="row between"><b>${a.name}</b><label><input style="width:auto" type="checkbox" ${a.reverse?'checked':''} onchange="data.accounts[${i}].reverse=this.checked;persist()"> Final Sign ပြောင်း</label></div><label>Commission %</label><input type="number" min="0" max="100" value="${a.rate}" onchange="data.accounts[${i}].rate=Number(this.value);persist()"></div>`).join('')}
 function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-note-backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)}
 function importData(ev){let file=ev.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.accounts||!x.entries)throw Error();data=x;persist();alert('Backup Restore အောင်မြင်ပါပြီ။')}catch(e){alert('Backup ဖိုင် မမှန်ပါ။')}};r.readAsText(file)}
+
+function historyText(){let d=filterDate.value||today();let es=data.entries.filter(e=>e.date===d).sort((a,b)=>a.account.localeCompare(b.account)||a.num-b.num||a.session.localeCompare(b.session));let lines=['📒 MY NOTE','ရက်စွဲ: '+d,''];es.forEach(e=>lines.push(e.account+' • No.'+e.num+' • '+e.session,'T: '+fmt(e.t)+'   P: '+fmt(e.p)+'   Final: '+fmt(calc(e))));if(!es.length)lines.push('စာရင်းမရှိသေးပါ။');lines.push('','စုစုပေါင်း T: '+fmt(es.reduce((s,e)=>s+Number(e.t||0),0)),'Final စုစုပေါင်း: '+fmt(es.reduce((s,e)=>s+calc(e),0)));return lines.join('\n')}
+function summaryText(){let el=document.getElementById('summaryResult');return '📒 MY NOTE\nရက်အလိုက် အချုပ်\n'+(el.innerText||'အချုပ်မရှိသေးပါ။')}
+async function copyTextSafe(s){try{await navigator.clipboard.writeText(s);alert('Copy ကူးပြီးပါပြီ။ Viber မှာ Paste လုပ်နိုင်ပါပြီ။')}catch(e){let t=document.createElement('textarea');t.value=s;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();alert('Copy ကူးပြီးပါပြီ။')}}
+function copyHistory(){copyTextSafe(historyText())}
+function copySummary(){copyTextSafe(summaryText())}
+function imageFromText(textValue,fileName){let lines=textValue.split('\n');let canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');let width=900,pad=48,lineH=42;canvas.width=width;canvas.height=pad*2+lines.length*lineH;ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#17243a';ctx.font='28px system-ui, sans-serif';ctx.textBaseline='top';lines.forEach((line,i)=>{ctx.fillText(line, pad, pad+i*lineH, width-pad*2)});canvas.toBlob(blob=>{if(!blob){alert('ပုံထုတ်မရပါ။');return}let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileName+'-'+today()+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)},'image/png')}
+function saveHistoryImage(){imageFromText(historyText(),'my-note')}
+function saveSummaryImage(){imageFromText(summaryText(),'my-note-summary')}
+
 renderAll();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
